@@ -118,6 +118,15 @@
                                                 </x-erp-actions-menu-item>
                                             </form>
                                         @endif
+                                        <div class="mx-2 my-2 border-t border-gray-100"></div>
+                                        <form method="post" action="{{ route('nursery.staff.destroy', $emp) }}" class="m-0">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-erp-actions-menu-item type="submit" icon="delete" :danger="true"
+                                                confirm="حذف هذا الموظف نهائياً؟ لا يمكن التراجع.">
+                                                حذف نهائي
+                                            </x-erp-actions-menu-item>
+                                        </form>
                                     </x-erp-actions-dropdown>
                                 </td>
                             @endif

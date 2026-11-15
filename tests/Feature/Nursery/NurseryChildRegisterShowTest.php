@@ -133,4 +133,28 @@ final class NurseryChildRegisterShowTest extends NurseryTestCase
 
         $this->assertSame(Child::STATUS_ACTIVE, $child->fresh()->status);
     }
+
+    #[Test]
+    public function permanent_delete_from_index_menu_removes_child(): void
+    {
+        $this->post(route('nursery.children.store'), [
+            'name' => 'تميم',
+            'gender' => 'male',
+            'date_of_birth' => '2021-03-01',
+            'guardian_name' => 'ولي تميم',
+            'guardian_phone' => '0505555666',
+        ])->assertRedirect();
+
+        $child = Child::query()
+            ->where('user_id', $this->tenant->id)
+            ->where('name', 'تميم')
+            ->firstOrFail();
+
+        $this->from(route('nursery.children.index'))
+            ->delete(route('nursery.children.destroy', $child))
+            ->assertRedirect(route('nursery.children.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('nursery_children', ['id' => $child->id]);
+    }
 }

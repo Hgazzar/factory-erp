@@ -325,6 +325,22 @@ final class NurseryStaffWebController extends Controller
         return array_values(array_unique($permissions));
     }
 
+    public function destroy(Employee $employee, NurseryStaffService $staff): RedirectResponse
+    {
+        $tenantUserId = $this->resolveOperationsTenantUserId();
+        abort_unless((int) $employee->user_id === $tenantUserId, 404);
+
+        try {
+            $staff->delete($employee, $tenantUserId);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('nursery.staff.index')
+            ->with('success', 'تم حذف الموظف نهائياً.');
+    }
+
     private function persistUploads(Request $request, Employee $employee, int $tenantUserId): void
     {
         $uploads = $request->file('attachments', []) ?? [];

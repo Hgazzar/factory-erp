@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Nursery;
 
+use App\Models\Nursery\CalendarEntry;
 use App\Models\Nursery\Child;
 use App\Models\Nursery\Enrollment;
 use App\Models\Nursery\Guardian;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 final class NurseryChildService
@@ -188,6 +190,43 @@ final class NurseryChildService
     public function restore(Child $child, int $tenantUserId): Child
     {
         return $this->setStatus($child, $tenantUserId, Child::STATUS_ACTIVE);
+    }
+
+    /**
+     * حذف نهائي للطفل — السجلات المرتبطة تُحذف عبر cascade في قاعدة البيانات.
+     */
+    public function delete(Child $child, int $tenantUserId): void
+    {
+        if ((int) $child->user_id !== $tenantUserId) {
+            throw new InvalidArgumentException('الطفل غير تابع لهذه الحضانة.');
+        }
+
+        DB::transaction(function () use ($child, $tenantUserId): void {
+            $childId = (int) $child->id;
+
+            if (Schema::hasTable('nursery_calendar_entries')) {
+                CalendarEntry::query()
+                    ->where('user_id', $tenantUserId)
+                    ->whereNotNull('child_ids')
+                    ->orderBy('id')
+                    ->each(function (CalendarEntry $entry) use ($childId): void {
+                        $ids = collect($entry->child_ids ?? [])
+                            ->map(fn ($id) => (int) $id)
+                            ->filter(fn (int $id) => $id > 0)
+                            ->values();
+
+                        if (! $ids->contains($childId)) {
+                            return;
+                        }
+
+                        $entry->forceFill([
+                            'child_ids' => $ids->reject(fn (int $id) => $id === $childId)->values()->all(),
+                        ])->save();
+                    });
+            }
+
+            $child->delete();
+        });
     }
 
     private function setStatus(Child $child, int $tenantUserId, string $status): Child

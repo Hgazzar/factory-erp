@@ -150,6 +150,14 @@
                                                 </x-erp-actions-menu-item>
                                             </form>
                                         @endif
+                                        <form method="post" action="{{ route('nursery.children.destroy', $child) }}" class="m-0">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-erp-actions-menu-item type="submit" icon="delete" :danger="true"
+                                                confirm="حذف هذا الطفل نهائياً؟ لا يمكن التراجع، وستُحذف سجلاته المرتبطة.">
+                                                حذف نهائي
+                                            </x-erp-actions-menu-item>
+                                        </form>
                                     @endif
                                 </x-erp-actions-dropdown>
                             </td>

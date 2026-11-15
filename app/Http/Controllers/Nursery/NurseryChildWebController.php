@@ -334,6 +334,22 @@ final class NurseryChildWebController extends Controller
         return back()->with('success', 'تم إعادة تفعيل حساب الطفل.');
     }
 
+    public function destroy(Child $child, NurseryChildService $children): RedirectResponse
+    {
+        $tenantUserId = $this->resolveOperationsTenantUserId();
+        abort_unless((int) $child->user_id === $tenantUserId, 404);
+
+        try {
+            $children->delete($child, $tenantUserId);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('nursery.children.index')
+            ->with('success', 'تم حذف الطفل نهائياً.');
+    }
+
     public function sendPortalInvite(Child $child, NurseryPortalInviteService $inviteService): RedirectResponse
     {
         $tenantUserId = $this->resolveOperationsTenantUserId();

@@ -476,6 +476,7 @@ Route::prefix('nursery')->name('nursery.')->middleware(['auth', 'worker.scope', 
         Route::put('children/{child}', [NurseryChildWebController::class, 'update'])->name('children.update');
         Route::patch('children/{child}/archive', [NurseryChildWebController::class, 'archive'])->name('children.archive');
         Route::patch('children/{child}/restore', [NurseryChildWebController::class, 'restore'])->name('children.restore');
+        Route::delete('children/{child}', [NurseryChildWebController::class, 'destroy'])->name('children.destroy');
         Route::post('children/{child}/portal-invite', [NurseryChildWebController::class, 'sendPortalInvite'])->name('children.portal-invite');
 
         Route::post('guardians/{guardian}/portal-invite', [NurseryGuardianWebController::class, 'sendPortalInvite'])->name('guardians.portal-invite');
@@ -514,6 +515,7 @@ Route::prefix('nursery')->name('nursery.')->middleware(['auth', 'worker.scope', 
         Route::post('staff', [NurseryStaffWebController::class, 'store'])->name('staff.store');
         Route::get('staff/{employee}/edit', [NurseryStaffWebController::class, 'edit'])->name('staff.edit');
         Route::put('staff/{employee}', [NurseryStaffWebController::class, 'update'])->name('staff.update');
+        Route::delete('staff/{employee}', [NurseryStaffWebController::class, 'destroy'])->name('staff.destroy');
         Route::post('staff/{employee}/reset-login-password', [NurseryStaffWebController::class, 'resetLoginPassword'])
             ->name('staff.reset-login-password');
     });

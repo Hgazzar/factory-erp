@@ -261,4 +261,29 @@ final class NurseryStaffTest extends NurseryTestCase
         $this->assertNotSame('EMP-00001', $emp->code);
         $this->assertMatchesRegularExpression('/^EMP-\d{5}$/', (string) $emp->code);
     }
+
+    #[Test]
+    public function admin_can_permanently_delete_staff_and_linked_login(): void
+    {
+        $this->post(route('nursery.staff.store'), [
+            'first_name' => 'نادر',
+            'last_name' => 'صالح',
+            'email' => 'nader-delete@example.com',
+            'mobile' => '0507777888',
+            'nursery_job_role' => 'teacher',
+            'permissions' => ['login.app', 'attendance.children'],
+        ])->assertRedirect(route('nursery.staff.index'));
+
+        $emp = Employee::query()->where('email', 'nader-delete@example.com')->firstOrFail();
+        $linkedUserId = (int) $emp->linked_user_id;
+        $this->assertGreaterThan(0, $linkedUserId);
+
+        $this->from(route('nursery.staff.index'))
+            ->delete(route('nursery.staff.destroy', $emp))
+            ->assertRedirect(route('nursery.staff.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('employees', ['id' => $emp->id]);
+        $this->assertDatabaseMissing('users', ['id' => $linkedUserId]);
+    }
 }

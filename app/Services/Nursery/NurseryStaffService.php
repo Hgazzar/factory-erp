@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Nursery;
 
 use App\Models\Employee;
+use App\Models\User;
 use App\Support\NurseryAccess;
 use App\Support\NurseryPermissionCatalog;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,47 @@ final class NurseryStaffService
             $employee->save();
 
             return $this->withOptionalLoginAccount($employee->fresh(['attachments']) ?? $employee);
+        });
+    }
+
+    /**
+     * حذف نهائي للموظف، مع إزالة حساب الدخول المرتبط إن كان مخصّصاً له.
+     */
+    public function delete(Employee $employee, int $tenantUserId): void
+    {
+        if ((int) $employee->user_id !== $tenantUserId) {
+            throw new InvalidArgumentException('الموظف غير تابع لهذه الحضانة.');
+        }
+
+        DB::transaction(function () use ($employee, $tenantUserId): void {
+            $linkedUserId = $employee->linked_user_id ? (int) $employee->linked_user_id : null;
+
+            $employee->delete();
+
+            if ($linkedUserId === null || $linkedUserId === $tenantUserId) {
+                return;
+            }
+
+            $stillLinked = Employee::withoutGlobalScopes()
+                ->where('linked_user_id', $linkedUserId)
+                ->exists();
+
+            if ($stillLinked) {
+                return;
+            }
+
+            $user = User::query()->find($linkedUserId);
+            if ($user === null) {
+                return;
+            }
+
+            if (in_array((string) $user->role, ['admin', 'super_admin'], true)) {
+                return;
+            }
+
+            if ((string) $user->role === 'supervisor') {
+                $user->delete();
+            }
         });
     }
 
